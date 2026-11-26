@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MSAA and FXAA Demo</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #151923;
+      color: white;
+    }
+
+    #info {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 1;
+      max-width: 340px;
+    }
+
+    button {
+      padding: 10px 16px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div id="info">
+    <h2>Anti-Aliasing Demo</h2>
+
+    <p>
+      MSAA is disabled in this demo.
+      Use the button to compare FXAA OFF and ON.
+    </p>
+
+    <button id="toggleFXAA">
+      Turn FXAA ON
+    </button>
+
+    <p id="status">FXAA: OFF</p>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    import { EffectComposer }
+      from 'three/addons/postprocessing/EffectComposer.js';
+
+    import { RenderPass }
+      from 'three/addons/postprocessing/RenderPass.js';
+
+    import { OutputPass }
+      from 'three/addons/postprocessing/OutputPass.js';
+
+    import { FXAAPass }
+      from 'three/addons/postprocessing/FXAAPass.js';
+
+    // Scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x151923);
+
+    // Camera
+    const camera = new THREE.PerspectiveCamera(
+      60,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+
+    camera.position.z = 5;
+
+    // Renderer without MSAA
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false
+    });
+
+    // Use a pixel ratio of 1 to make jagged edges
+    // easier to observe in this demonstration.
+    renderer.setPixelRatio(1);
+
+    renderer.setSize(
+      window.innerWidth,
+      window.innerHeight
+    );
+
+    document.body.appendChild(renderer.domElement);
+
+    // 3D object
+    const geometry = new THREE.TorusKnotGeometry(
+      1, 0.3, 160, 24
+    );
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x55aaff,
+      metalness: 0.3,
+      roughness: 0.25
+    });
+
+    const object = new THREE.Mesh(
+      geometry,
+      material
+    );
+
+    scene.add(object);
+
+    // Lighting
+    const light = new THREE.DirectionalLight(
+      0xffffff,
+      3
+    );
+
+    light.position.set(2, 3, 4);
+    scene.add(light);
+
+    scene.add(
+      new THREE.AmbientLight(0xffffff, 1)
+    );
+
+    // Post-processing
+    const composer = new EffectComposer(renderer);
+
+    composer.addPass(
+      new RenderPass(scene, camera)
+    );
+
+    composer.addPass(new OutputPass());
+
+    // FXAA is initially disabled
+    const fxaaPass = new FXAAPass();
+    fxaaPass.enabled = false;
+
+    composer.addPass(fxaaPass);
+
+    // FXAA toggle button
+    const button = document.getElementById(
+      'toggleFXAA'
+    );
+
+    const status = document.getElementById('status');
+
+    button.addEventListener('click', () => {
+      fxaaPass.enabled = !fxaaPass.enabled;
+
+      status.textContent = fxaaPass.enabled
+        ? 'FXAA: ON'
+        : 'FXAA: OFF';
+
+      button.textContent = fxaaPass.enabled
+        ? 'Turn FXAA OFF'
+        : 'Turn FXAA ON';
+    });
+
+    // Animation
+    function animate() {
+      requestAnimationFrame(animate);
+
+      object.rotation.x += 0.005;
+      object.rotation.y += 0.01;
+
+      composer.render();
+    }
+
+    animate();
+
+    // Resize
+    window.addEventListener('resize', () => {
+      camera.aspect =
+        window.innerWidth / window.innerHeight;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+      );
+
+      composer.setSize(
+        window.innerWidth,
+        window.innerHeight
+      );
+    });
+  </script>
+</body>
+</html>
